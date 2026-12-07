@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calepin</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calepin">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: un carnet de bord perso, direct, qui note sans juger
+   IDEA: le calepin de poche qu'on remplit le soir, au stylo bille bleu, lignes et marge rouge
+   PICTURE: la page du soir avec le gros micro, puis la semaine en 7 cases qui se remplissent
+   COLOUR and TYPE: même famille que Fonte et Popote (pierre chaude, graphite), accent bleu stylo ; Barlow Condensed + Barlow
+   LAYOUT: app mobile, une colonne de 560 px max, barre d'onglets en bas */
+:root{--bg:#F3EFE8;--card:#FFFFFF;--ink:#1C1A18;--mute:#6C665E;--line:#E2DBCF;--soft:#ECE6DC;--acc:#2448C9;--on:#FFFFFF;--red:#D9442B;--rule:#DCE3F3;--ok:#2E8540;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#131110;--card:#1D1A17;--ink:#F3EEE6;--mute:#A9A196;--line:#332E28;--soft:#27231F;--acc:#7F9BFF;--on:#0E1222;--red:#EE6A50;--rule:#262B3A;--ok:#6CBF76;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#131110;--card:#1D1A17;--ink:#F3EEE6;--mute:#A9A196;--line:#332E28;--soft:#27231F;--acc:#7F9BFF;--on:#0E1222;--red:#EE6A50;--rule:#262B3A;--ok:#6CBF76;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
+[hidden]{display:none!important}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+h2{font-size:32px;line-height:1.05;font-weight:700;margin:2px 0 6px;text-wrap:balance}
+h3{font-size:21px;line-height:1.1;font-weight:700;margin:0 0 8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+a{color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:10px}
+svg{width:1.2em;height:1.2em;flex:none}
+.mute{color:var(--mute)}.k{font-size:14px;color:var(--mute);font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.brand{display:flex;align-items:center;gap:8px;font:700 25px/1 "Barlow Condensed",sans-serif}
+.brand svg{width:30px;height:30px}
+.hi{flex:1;text-align:right;color:var(--mute);font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ib:active{background:var(--soft)}
+.ib svg{width:22px;height:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:16px;background:var(--acc);color:var(--on);font:700 21px "Barlow Condensed",sans-serif;box-shadow:inset 0 -3px 0 rgba(0,0,0,.16);text-decoration:none}
+.big:active{transform:translateY(1px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;white-space:nowrap;text-decoration:none}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.btn svg{width:18px;height:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row>.btn{flex:1 1 auto}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--soft);margin:8px 0}
+.seg button{min-height:40px;border-radius:10px;font-weight:600;font-size:15px;padding:0 6px;line-height:1.15}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+label.lab{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+input[type=text],input[type=date],input[type=search],select,textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-weight:500}
+.empty{text-align:center;color:var(--mute);padding:20px 8px}
+</style>
+
+<div class="wrap">
+ <header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="3.5" fill="var(--acc)"/><rect x="5" y="3" width="5" height="26" rx="2.5" fill="#000" fill-opacity=".2"/><path d="M13.5 10.5h7.5M13.5 14.5h5" stroke="#fff" stroke-opacity=".75" stroke-width="1.8" stroke-linecap="round"/><path d="M22.5 3v26" stroke="var(--ink)" stroke-width="2.2"/><path d="M15 29v-3.2l1.6 1.2 1.6-1.2V29" fill="var(--red)"/></svg>Calepin</div>
+  <div class="hi" id="hi"></div>
+  <button class="ib" data-a="set" aria-label="Réglages" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg></button>
+ </header>
+ <main id="main"><p class="empty">Chargement…</p></main>
+</div>
+
+<style>
+/* Page du soir */
+.page{position:relative;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 16px 16px 30px;margin:10px 0 12px;overflow:hidden}
+.page::before{content:"";position:absolute;left:18px;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--red) 55%,transparent)}
+.page h2{margin-top:0}
+.micw{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;margin:14px 0 4px}
+.mic{position:relative;width:88px;height:88px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 6px 16px color-mix(in srgb,var(--acc) 30%,transparent)}
+.mic svg{width:38px;height:38px}
+.mic[aria-pressed=true]{background:var(--red)}
+.mic[aria-pressed=true]::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:3px solid var(--red);animation:pulse 1.3s ease-out infinite}
+@keyframes pulse{from{transform:scale(.92);opacity:.9}to{transform:scale(1.18);opacity:0}}
+.ml b{display:block;font:700 23px/1.1 "Barlow Condensed",sans-serif}
+.ml span{display:block;font-size:14px;color:var(--mute)}
+textarea.ruled{--lh:30px;line-height:var(--lh);padding:6px 10px;min-height:calc(var(--lh)*5 + 14px);border-radius:12px;background:var(--card) repeating-linear-gradient(to bottom,transparent 0 calc(var(--lh) - 1px),var(--rule) calc(var(--lh) - 1px) var(--lh));background-attachment:local;background-position:0 6px}
+.tys{display:flex;flex-wrap:wrap;gap:8px}
+.ty{--c:#5B6573;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;white-space:nowrap}
+.ty i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.ty[aria-pressed=true]{background:color-mix(in srgb,var(--c) 15%,var(--card));border-color:color-mix(in srgb,var(--c) 60%,var(--line));color:color-mix(in srgb,var(--c) 72%,var(--ink))}
+.tag{--c:#5B6573;display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--c) 14%,var(--card));color:color-mix(in srgb,var(--c) 75%,var(--ink))}
+.tag i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.auto{font-size:13px;font-weight:500;color:var(--mute)}
+.when{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.when .seg{flex:1 1 260px;margin:0}
+.when input{flex:1 1 150px;width:auto}
+/* Semaine en 7 cases */
+.wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.wk7 button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;border-radius:12px;background:var(--soft);font-weight:600;font-size:13px;color:var(--mute)}
+.wk7 button b{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.wk7 button.on{background:var(--acc);color:color-mix(in srgb,var(--on) 80%,transparent)}
+.wk7 button.on b{color:var(--on)}
+.wk7 button.td{box-shadow:inset 0 0 0 2px var(--ink)}
+.wk7 button.fu{opacity:.5}
+/* Entrées */
+.day{margin:18px 0 6px;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.en{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0}
+.en:active{background:var(--soft)}
+.en .tg{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
+.en .tx{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.en .dt{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+</style>
+
+<style>
+/* Journal et bilan */
+.nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;margin:4px 0}
+.nav .t{text-align:center}
+.nav .t b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.nav .t button{font-size:14px;color:var(--acc);font-weight:600;min-height:28px}
+.sum{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sum .n{font:700 46px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.flt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.flt button{min-height:36px}
+.flt button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.decl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 4px;margin-top:6px;border-top:1px solid var(--line);font-weight:600}
+.decl .ok{color:var(--ok)}
+.srch{position:relative;margin:8px 0}
+.srch svg{position:absolute;left:12px;top:13px;width:20px;height:20px;color:var(--mute)}
+.srch input{padding-left:40px}
+.bars{list-style:none;margin:10px 0 0;padding:0}
+.bars li{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.2em;gap:10px;align-items:center;min-height:34px}
+.bars .tr{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bars .tr i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.bars span{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.kpi div{background:var(--soft);border-radius:14px;padding:10px 8px;text-align:center}
+.kpi b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute);font-weight:500}
+.exp{display:grid;gap:8px;margin-top:10px}
+.exp .btn{justify-content:flex-start;min-height:56px;text-align:left;white-space:normal;line-height:1.2}
+.exp .btn small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.exp .btn svg{width:24px;height:24px;color:var(--acc)}
+pre.cp{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 Barlow,system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;max-height:38vh;overflow-y:auto;margin:10px 0 0}
+.steps{margin:8px 0 0;padding-left:22px}
+.steps li{margin:6px 0}
+</style>
+
+<nav class="tabbar" id="tabs" aria-label="Sections">
+ <button class="tab" data-a="tab" data-t="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>Noter</button>
+ <button class="tab" data-a="tab" data-t="jour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M8.5 2.5v19M11.5 8h5M11.5 12h4"/></svg>Journal</button>
+ <button class="tab" data-a="tab" data-t="bil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Bilan</button>
+</nav>
+<style>
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom))}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;font-size:12px;font-weight:600;color:var(--mute);border-radius:12px;white-space:nowrap}
+.tab svg{width:25px;height:25px}
+.tab[aria-current=page]{color:var(--acc)}
+.sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet .sb{position:absolute;inset:0;background:rgba(0,0,0,.42)}
+.sheet .sp{position:relative;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+.sheet .x{position:absolute;right:8px;top:8px}
+.sheet h2{padding-right:44px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.dlg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px}
+.dlg .db{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.dlg .dp{position:relative;width:100%;max-width:420px;background:var(--card);border-radius:22px;padding:20px}
+.dlg .row{margin-top:16px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;left:-10px;top:0}
+</style>
+<div class="sheet" id="sheet" hidden><div class="sb" data-a="close"></div><div class="sp" role="dialog" aria-modal="true" aria-labelledby="sht"><button class="ib x" data-a="close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="sc"></div></div></div>
+<div class="dlg" id="dlg" hidden><div class="db"></div><div class="dp" role="alertdialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt"></h3><div id="dm"></div><div class="row" id="da"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" accept=".csv,text/csv,text/plain" id="csvin" class="vh" tabindex="-1" aria-hidden="true">
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LK='calepin';
+
+/* ---------- Types d'action : couleur et mots qui les font reconnaître ---------- */
+const T=[
+ {id:'prospection',n:'Prospection',c:'#D9442B',r:/\b(clubs?|prospect\w*|partenai\w*|demarch\w*|sponsor\w*|federation\w*|ligues?|comites?|coachs?|entraineur\w*|pitch\w*|presente\w*|presentation\w*|salles? de sport|gymnase\w*)\b/},
+ {id:'appel',n:'Appel',c:'#0B8A7A',r:/\b(appel|appels|appele\w*|appelle\w*|telephon\w*|coup de fil|au tel|au telephone|joint\w*|rappel\w*)\b/},
+ {id:'mail',n:'Mail / message',c:'#2F86C9',r:/\b(mails?|e mails?|emails?|courriels?|messages?|linkedin|sms|whatsapp|relanc\w*|ecrit\w*|envoye\w*|courriers?)\b/},
+ {id:'rdv',n:'Rendez-vous',c:'#C27A0E',r:/\b(rdv|rendez vous|rendez-vous|reunion\w*|rencontr\w*|visio\w*|dejeune\w*|cafe avec|point avec|vu (le|la|les|un|une|mon|ma|mes))\b/},
+ {id:'interview',n:'Interview',c:'#B23A86',r:/\b(interview\w*|entretien\w*|questionnaire\w*|sondage\w*|enquete\w*|retours? utilisateurs?)\b/},
+ {id:'produit',n:"Travail sur l'app",c:'#2E8540',r:/\b(app|apps|appli\w*|application\w*|maquette\w*|prototype\w*|proto|code|coder|code\w*|developp\w*|dev|design\w*|figma|ia|video\w*|site|site web|logo\w*|fonctionnalit\w*|ecrans?|beta|bugs?)\b/},
+ {id:'etude',n:'Étude / business plan',c:'#8A5A2B',r:/\b(business plan|bp|etude\w*|concurren\w*|previsionnel\w*|strategi\w*|modele economique|tarif\w*|prix|chiffr\w*|budget\w*|cible\w*|persona\w*)\b/},
+ {id:'admin',n:'Administratif',c:'#5B6573',r:/\b(statuts?|banque\w*|bancaire\w*|juridique\w*|avocat\w*|comptab\w*|bpi\w*|cci|cma|urssaf|inpi|kbis|siret|siren|immatricul\w*|financement\w*|subvention\w*|pret bancaire|pret d honneur|assurance\w*|france travail|pole emploi|arce|acre|accre|dossier\w*|administrati\w*|sasu?|sarl|micro entreprise|auto entrepreneur|capital social)\b/},
+ {id:'formation',n:'Formation / événement',c:'#7A4FCF',r:/\b(formation\w*|webinaire\w*|webinar\w*|atelier\w*|salon\w*|conference\w*|evenement\w*|meetup|cours|incubateur\w*|accompagnement\w*|reseau\w*|networking|seminaire\w*|tuto\w*)\b/},
+ {id:'autre',n:'Autre',c:'#8C847A',r:null}
+];
+const TI=Object.fromEntries(T.map(t=>[t.id,t]));
+const TN=id=>(TI[id]||TI.autre).n;
+const nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`]/g,' ');
+const sug=x=>{const v=nz(x);return T.filter(t=>t.r&&t.r.test(v)).map(t=>t.id);};
+const ord=ts=>T.map(t=>t.id).filter(id=>ts.includes(id));
+
+/* ---------- Dates (jour local, jamais UTC) ---------- */
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const today=()=>iso(new Date());
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d);};
+const dow=s=>(pd(s).getDay()+6)%7;
+const mon=s=>add(s,-dow(s));
+const DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const DS=['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'];
+const MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const MS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const dnum=d=>d===1?'1er':String(d);
+const fds=s=>{const d=pd(s);return `${DS[dow(s)]} ${dnum(d.getDate())} ${MS[d.getMonth()]}`;};
+const fdl=s=>{const d=pd(s);return `${DAYS[dow(s)]} ${dnum(d.getDate())} ${MO[d.getMonth()]}`;};
+const fdy=s=>{const d=pd(s);return `${dnum(d.getDate())} ${MO[d.getMonth()]} ${d.getFullYear()}`;};
+const frd=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`;};
+const wkLab=w=>{const a=pd(w),b=pd(add(w,6));return a.getMonth()===b.getMonth()?`Du ${dnum(a.getDate())} au ${b.getDate()} ${MO[b.getMonth()]}`:`Du ${dnum(a.getDate())} ${MO[a.getMonth()]} au ${dnum(b.getDate())} ${MO[b.getMonth()]}`;};
+const moLab=m=>{const [y,mm]=m.split('-').map(Number);const s=MO[mm-1];return s[0].toUpperCase()+s.slice(1)+' '+y;};
+const moAdd=(m,n)=>{let [y,mm]=m.split('-').map(Number);mm+=n;while(mm<1){mm+=12;y--;}while(mm>12){mm-=12;y++;}return `${y}-${p2(mm)}`;};
+const pl=(n,s,p)=>`${n} ${n>1?(p||s+'s'):s}`;
+
+/* ---------- Données (gardées sur ce téléphone) ---------- */
+const DEF=()=>({app:'calepin',v:1,name:'Adrian',proj:"Co'B",entries:[],decl:{},draft:{x:'',t:[],man:false,w:'td',d:''}});
+let S=DEF();
+function norm(o){const d=DEF();if(!o||typeof o!=='object')return d;
+ const r={...d,...o};r.entries=Array.isArray(o.entries)?o.entries.filter(e=>e&&typeof e.x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.d)).map(e=>({id:String(e.id||uid()),d:e.d,t:(Array.isArray(e.t)?e.t.filter(t=>TI[t]):[]).concat([]),x:e.x,c:+e.c||Date.now()})):[];
+ for(const e of r.entries)if(!e.t.length)e.t=['autre'];
+ r.decl=o.decl&&typeof o.decl==='object'?o.decl:{};r.draft={...d.draft,...(o.draft||{})};if(!Array.isArray(r.draft.t))r.draft.t=[];return r;}
+function load(){try{const t=localStorage.getItem(LK);if(t)S=norm(JSON.parse(t));}catch(e){S=DEF();}}
+function save(){try{localStorage.setItem(LK,JSON.stringify(S));}catch(e){toast("Impossible d'enregistrer sur ce téléphone");}}
+let st;const saveSoon=()=>{clearTimeout(st);st=setTimeout(save,400);};
+function uid(){return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+
+const U={tab:'note',per:'w',wk:mon(today()),mo:today().slice(0,7),f:'',q:'',bm:today().slice(0,7),ex:'all'};
+const sortE=l=>l.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c-b.c);
+const inWeek=w=>S.entries.filter(e=>e.d>=w&&e.d<=add(w,6));
+const inMonth=m=>S.entries.filter(e=>e.d.slice(0,7)===m);
+const perKey=()=>U.per==='w'?'w:'+U.wk:'m:'+U.mo;
+const perList=()=>U.per==='w'?inWeek(U.wk):inMonth(U.mo);
+const perLab=()=>U.per==='w'?wkLab(U.wk):moLab(U.mo);
+const isDecl=e=>!!(S.decl['w:'+mon(e.d)]||S.decl['m:'+e.d.slice(0,7)]);
+const draftDay=()=>S.draft.w==='hi'?add(today(),-1):S.draft.w==='au'&&/^\d{4}-\d{2}-\d{2}$/.test(S.draft.d)?S.draft.d:today();
+
+/* ---------- Icônes ---------- */
+const IMIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+const ISTOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/></svg>';
+const IL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+const IR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+const ICOPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-7A2.5 2.5 0 0 0 4 5.5v9A2.5 2.5 0 0 0 6.5 17H8"/></svg>';
+const IDOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7A2.5 2.5 0 0 0 4.5 5v14A2.5 2.5 0 0 0 7 21.5h10a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h5"/></svg>';
+const ITAB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 15h18M9.5 4v16"/></svg>';
+const ISRCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+const ICL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg>';
+const IOUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg>';
+
+const tag=id=>{const t=TI[id]||TI.autre;return `<span class="tag" style="--c:${t.c}"><i></i>${esc(t.n)}</span>`;};
+const tyBtns=(sel,a)=>T.map(t=>`<button class="ty" style="--c:${t.c}" data-a="${a}" data-t="${t.id}" aria-pressed="${sel.includes(t.id)}"><i></i>${esc(t.n)}</button>`).join('');
+const entry=e=>`<button class="en" data-a="edit" data-i="${esc(e.id)}"><span class="tg">${ord(e.t).map(tag).join('')}</span><span class="tx">${esc(e.x)}</span></button>`;
+const byDay=(l,desc)=>{const g={};for(const e of sortE(l))(g[e.d]=g[e.d]||[]).push(e);const ks=Object.keys(g).sort();if(desc)ks.reverse();return ks.map(d=>`<h3 class="day">${esc(fdl(d))}${d===today()?' · aujourd’hui':''}</h3>${g[d].map(entry).join('')}`).join('');};
+const HAS_SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+
+/* ---------- Écran « Noter » ---------- */
+function rNote(){
+ const dr=S.draft,td=today(),w=mon(td),wl=inWeek(w),tl=sortE(S.entries.filter(e=>e.d===td)).reverse();
+ const cnt=Array(7).fill(0);for(const e of wl)cnt[dow(e.d)]++;
+ const days=new Set(wl.map(e=>e.d)).size;
+ return `<section class="page" aria-labelledby="nh">
+ <h2 id="nh">Ce soir, tu as fait quoi${S.proj?` pour ${esc(S.proj)}`:''} ?</h2>
+ <p class="k" style="margin:0">Dicte ta journée d'un coup : appels, mails, rendez-vous, travail sur l'app… Calepin classe tout seul.</p>
+ <div class="micw"><button class="mic" id="mic" data-a="mic" aria-pressed="${LIS}" aria-label="${LIS?'Arrêter la dictée':'Dicter'}">${LIS?ISTOP:IMIC}</button>
+ <div class="ml" id="mll">${micLab()}</div></div>
+ <label class="lab" for="tx">Ta note</label>
+ <textarea id="tx" class="ruled" rows="5" placeholder="Ex. : appelé le club de basket de Longueau, ils veulent tester l'app en janvier. Avancé la maquette avec Louis.">${esc(dr.x)}</textarea>
+ <label class="lab" id="whl">C'était quand ?</label>
+ <div class="when" role="group" aria-labelledby="whl"><div class="seg">${[['td',"Aujourd'hui"],['hi','Hier'],['au','Autre jour']].map(([k,l])=>`<button data-a="when" data-w="${k}" aria-pressed="${dr.w===k}">${l}</button>`).join('')}</div>
+ ${dr.w==='au'?`<input type="date" id="wd" aria-label="Date de l'action" max="${td}" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(dr.d)?dr.d:add(td,-2))}">`:''}</div>
+ <label class="lab" id="tyl">Type d'action <span class="auto" id="auto">${dr.man?'choisi par toi':dr.t.length?'trouvé tout seul, touche pour corriger':'touche pour choisir'}</span></label>
+ <div class="tys" id="ntys" role="group" aria-labelledby="tyl">${tyBtns(dr.t,'tog')}</div>
+ <button class="big" data-a="addE" style="margin-top:16px">Noter dans le calepin</button>
+ </section>
+ <section class="card" aria-labelledby="wh"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 id="wh" style="margin:0">Cette semaine</h3><span class="k">${pl(wl.length,'action')} · ${pl(days,'jour')}</span></div>
+ <div class="wk7">${cnt.map((n,i)=>{const d=add(w,i);return `<button class="${n?'on':''} ${d===td?'td':''} ${d>td?'fu':''}" data-a="goW" aria-label="${esc(fdl(d))} : ${pl(n,'action')}">${'LMMJVSD'[i]}<b>${n||'·'}</b></button>`;}).join('')}</div></section>
+ <section aria-labelledby="th"><h3 class="day" id="th">Aujourd'hui</h3>${tl.length?tl.map(entry).join(''):'<p class="k" style="margin:4px 0">Rien de noté pour l\'instant aujourd\'hui.</p>'}</section>`;}
+function micLab(){return LIS?'<b>J\'écoute…</b><span>Parle normalement, touche pour arrêter</span>':HAS_SR?'<b>Dicter</b><span>Touche le micro et raconte ta journée</span>':'<b>Dicter</b><span>Avec le micro du clavier de ton iPhone</span>';}
+
+/* ---------- Écran « Journal » ---------- */
+function rJour(){return `<h2>Journal</h2><div class="srch">${ISRCH}<input type="search" id="q" placeholder="Chercher (un club, une personne…)" value="${esc(U.q)}" aria-label="Chercher dans tout le journal" enterkeyhint="search"></div><div id="jb">${rJourBody()}</div>`;}
+function rJourBody(){
+ const q=U.q.trim(),head='';
+ if(q){const v=nz(q),l=S.entries.filter(e=>nz(e.x).includes(v)||e.t.some(t=>nz(TN(t)).includes(v)));
+  return head+`<p class="k">${pl(l.length,'note trouvée','notes trouvées')} dans tout le journal</p>${l.length?byDay(l,true):'<p class="empty">Rien trouvé.</p>'}`;}
+ const all=perList(),l=U.f?all.filter(e=>e.t.includes(U.f)):all,cur=U.per==='w'?U.wk===mon(today()):U.mo===today().slice(0,7);
+ const cnt={};for(const e of all)for(const t of e.t)cnt[t]=(cnt[t]||0)+1;
+ const dk=!!S.decl[perKey()];
+ return head+`<div class="seg" role="group" aria-label="Période">${[['w','Semaine'],['m','Mois']].map(([k,n])=>`<button data-a="per" data-p="${k}" aria-pressed="${U.per===k}">${n}</button>`).join('')}</div>
+ <div class="nav"><button class="ib" data-a="mv" data-d="-1" aria-label="Période précédente">${IL}</button><div class="t"><b>${esc(perLab())}</b>${cur?'<span class="k">en cours</span>':`<button data-a="now">Revenir à aujourd'hui</button>`}</div><button class="ib" data-a="mv" data-d="1" aria-label="Période suivante">${IR}</button></div>
+ <section class="card"><div class="sum"><span class="n">${all.length}</span><span class="k">${all.length>1?'actions notées':'action notée'} · ${pl(new Set(all.map(e=>e.d)).size,'jour actif','jours actifs')}</span></div>
+ ${all.length?`<div class="flt" role="group" aria-label="Filtrer par type">${T.filter(t=>cnt[t.id]).map(t=>`<button class="tag" style="--c:${t.c}" data-a="flt" data-t="${t.id}" aria-pressed="${U.f===t.id}"><i></i>${esc(t.n)} · ${cnt[t.id]}</button>`).join('')}</div>`:''}
+ <label class="decl"><span>${dk?'<span class="ok">Déclaré sur France Travail</span>':'Déclaré sur France Travail ?'}</span><input type="checkbox" data-a="decl"${dk?' checked':''}></label>
+ ${all.length?`<button class="big" data-a="claude" style="margin-top:8px">${ICL} Préparer pour Claude</button>`:''}</section>
+ ${U.f?`<p class="k">Filtre : ${esc(TN(U.f))} · <button data-a="flt" data-t="${U.f}" style="color:var(--acc);font-weight:600;min-height:32px">tout afficher</button></p>`:''}
+ ${l.length?byDay(l,true):`<div class="empty"><p>Rien de noté ${U.per==='w'?'cette semaine-là':'ce mois-là'}.</p>${cur?'<button class="btn" data-a="tab" data-t="note">Noter une action</button>':''}</div>`}`;}
+
+/* ---------- Écran « Bilan » ---------- */
+function rBil(){
+ const m=U.bm,l=inMonth(m),cnt={};for(const e of l)for(const t of e.t)cnt[t]=(cnt[t]||0)+1;
+ const mx=Math.max(1,...Object.values(cnt));
+ const wks=[];for(let w=mon(m+'-01');w<=m+'-'+p2(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate());w=add(w,7))if(w<=today())wks.push(w);
+ const dw=wks.filter(w=>S.decl['w:'+w]).length,md=!!S.decl['m:'+m];
+ const months=[...new Set(S.entries.map(e=>e.d.slice(0,7)))].sort().reverse();
+ return `<h2>Bilan</h2>
+ <div class="nav"><button class="ib" data-a="bm" data-d="-1" aria-label="Mois précédent">${IL}</button><div class="t"><b>${esc(moLab(m))}</b>${m===today().slice(0,7)?'<span class="k">en cours</span>':'<button data-a="bnow">Revenir à ce mois-ci</button>'}</div><button class="ib" data-a="bm" data-d="1" aria-label="Mois suivant">${IR}</button></div>
+ <div class="kpi"><div><b>${l.length}</b><span>${l.length>1?'actions':'action'}</span></div><div><b>${new Set(l.map(e=>e.d)).size}</b><span>jours actifs</span></div><div><b>${md?'Oui':dw+'/'+wks.length}</b><span>${md?'mois déclaré':'semaines déclarées'}</span></div></div>
+ <section class="card"><h3>Par type d'action</h3>${l.length?`<ul class="bars">${T.filter(t=>cnt[t.id]).sort((a,b)=>cnt[b.id]-cnt[a.id]).map(t=>`<li style="--c:${t.c}"><span>${esc(t.n)}</span><span class="tr"><i style="width:${Math.round(cnt[t.id]/mx*100)}%"></i></span><b>${cnt[t.id]}</b></li>`).join('')}</ul>`:'<p class="k" style="margin:0">Rien de noté ce mois-ci.</p>'}</section>
+ <section class="card" aria-labelledby="exh"><h3 id="exh">Exporter ton journal</h3>
+ <p class="k" style="margin:0">Un vrai document, lisible partout (Word, Pages, Google Docs, Excel, Numbers). Garde-le dans Fichiers, envoie-le par mail ou sur ton Drive.</p>
+ <label class="lab" for="exs">Période</label><select id="exs" data-a="exs"><option value="all">Tout le journal (${pl(S.entries.length,'action')})</option>${months.map(k=>`<option value="${k}"${U.ex===k?' selected':''}>${esc(moLab(k))} (${pl(inMonth(k).length,'action')})</option>`).join('')}</select>
+ <div class="exp"><button class="btn" data-a="xdoc">${IDOC}<span>Document Word<small>Toutes tes notes par semaine et par jour</small></span></button>
+ <button class="btn" data-a="xcsv">${ITAB}<span>Tableau Excel (.csv)<small>Une ligne par action, à trier ou filtrer</small></span></button>
+ <button class="btn" data-a="xtxt">${ICOPY}<span>Copier en texte<small>Pour le coller dans une note ou un mail</small></span></button></div>
+ <p class="k" style="margin:10px 0 0">Tout reste enregistré sur ce téléphone, rien n'est envoyé ailleurs.</p></section>`;}
+
+/* ---------- Rendu ---------- */
+function render(){
+ $('#hi').textContent=fdl(today());
+ for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-current',b.dataset.t===U.tab?'page':'false');
+ $('#main').innerHTML=U.tab==='note'?rNote():U.tab==='jour'?rJour():rBil();
+}
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400);}
+function sheet(h){$('#sc').innerHTML=h;$('#sheet').hidden=false;document.body.classList.add('lock');$('#sheet .sp').scrollTop=0;}
+function close(){$('#sheet').hidden=true;$('#dlg').hidden=true;document.body.classList.remove('lock');ED=null;}
+function dialog(t,h,btns){$('#dt').textContent=t;$('#dm').innerHTML=h;$('#da').innerHTML=btns.map(([l,a,c])=>`<button class="btn ${c||''}" data-a="${a}">${esc(l)}</button>`).join('');$('#dlg').hidden=false;document.body.classList.add('lock');}
+function paintTys(){const b=$('#ntys');if(!b)return;for(const x of b.querySelectorAll('.ty'))x.setAttribute('aria-pressed',S.draft.t.includes(x.dataset.t));const a=$('#auto');if(a)a.textContent=S.draft.man?'choisi par toi':S.draft.t.length?'trouvé tout seul, touche pour corriger':'touche pour choisir';}
+function onText(v){S.draft.x=v;if(!S.draft.man){S.draft.t=sug(v);paintTys();}saveSoon();}
+
+/* ---------- Dictée ---------- */
+let REC=null,LIS=false,BASE='',RST=[];
+function segJoin(segs){const out=[];for(let s of segs){s=s.trim();if(!s)continue;const p=out[out.length-1];if(p&&s.toLowerCase().startsWith(p.toLowerCase()))out[out.length-1]=s;else if(p&&p.toLowerCase().startsWith(s.toLowerCase()))continue;else out.push(s);}return out.join(' ');}
+function put(txt){const ta=$('#tx');if(ta){ta.value=txt;ta.scrollTop=ta.scrollHeight;}onText(txt);}
+function micUI(){const b=$('#mic');if(b){b.setAttribute('aria-pressed',LIS);b.setAttribute('aria-label',LIS?'Arrêter la dictée':'Dicter');b.innerHTML=LIS?ISTOP:IMIC;}const l=$('#mll');if(l)l.innerHTML=micLab();}
+function micStart(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){if(!S.kbSeen){S.kbSeen=true;save();kbHelp(false);}else{const t=$('#tx');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}toast('Touche le micro du clavier pour parler');}return;}
+ try{
+  REC=new SR();REC.lang='fr-FR';REC.continuous=true;REC.interimResults=true;
+  BASE=($('#tx')?.value??S.draft.x).trim();RST=[];
+  REC.onresult=e=>{const segs=[];for(let i=0;i<e.results.length;i++)segs.push(e.results[i][0].transcript);const said=segJoin(segs);put(BASE&&said?BASE+(/[.!?]$/.test(BASE)?' ':'. ')+said:BASE||said);};
+  REC.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){LIS=false;micUI();kbHelp(true);}};
+  REC.onend=()=>{if(!LIS){micUI();save();return;}const n=Date.now();RST=RST.filter(t=>n-t<4000);RST.push(n);
+   if(RST.length>3){LIS=false;micUI();save();toast('Dictée arrêtée');return;}BASE=S.draft.x.trim();try{REC.start();}catch(err){LIS=false;micUI();}};
+  LIS=true;REC.start();micUI();
+ }catch(err){LIS=false;micUI();kbHelp(true);}
+}
+function micStop(){LIS=false;try{REC&&REC.stop();}catch(e){}micUI();save();}
+function kbHelp(denied){
+ sheet(`<h2 id="sht">Dicte avec le clavier</h2>
+ <p style="margin:0">${denied?"L'iPhone ne laisse pas Calepin utiliser le micro directement.":"Sur ce téléphone, Calepin passe par la dictée du clavier."} Ça marche aussi bien, sans réseau la plupart du temps.</p>
+ <ol class="steps"><li>Touche la zone <b>Ta note</b>.</li><li>Touche le <b>micro</b> en bas à droite du clavier, puis parle.</li><li>Touche à nouveau le micro (ou le clavier) quand tu as fini. Le type d'action se choisit tout seul.</li></ol>
+ <p class="k">Pas de micro sur le clavier ? Réglages → Général → Clavier → active <b>Dictée</b>.</p>
+ <button class="big" data-a="kbgo">Écrire ma note</button>`);}
+
+/* ---------- Texte pour Claude ---------- */
+function claudeText(list,lab){
+ const l=sortE(list),by={};for(const e of l)for(const t of ord(e.t))(by[t]=by[t]||[]).push(e);
+ const pj=S.proj?`mon entreprise ${S.proj}`:"mon entreprise";
+ let s=`Voici mon journal de démarches pour la création de ${pj}, ${lab} (${pl(l.length,'action')}).\n`+
+ `Pour chaque type d'action, écris-moi 1 ou 2 phrases claires et professionnelles à mettre dans la rubrique « Organisation des démarches » de mon espace France Travail. Reste factuel, écris à la première personne et n'invente rien.\n`+
+ `Une même note peut couvrir plusieurs actions : elle apparaît alors sous chaque type concerné.\n`;
+ for(const t of T)if(by[t.id])s+=`\n${t.n.toUpperCase()} (${by[t.id].length})\n`+by[t.id].map(e=>`- ${fds(e.d)} : ${e.x.replace(/\s*\n+\s*/g,' ').trim()}`).join('\n')+'\n';
+ return s.trim();}
+const perPhrase=()=>{if(U.per==='m')return 'mois de '+moLab(U.mo).toLowerCase();const a=pd(U.wk),b=pd(add(U.wk,6));return `semaine du lundi ${dnum(a.getDate())}${a.getMonth()!==b.getMonth()?' '+MO[a.getMonth()]:''} au dimanche ${dnum(b.getDate())} ${MO[b.getMonth()]} ${b.getFullYear()}`;};
+let CT='';
+function claudeSheet(){CT=claudeText(perList(),perPhrase());const dk=!!S.decl[perKey()];
+ sheet(`<h2 id="sht">Préparer pour Claude</h2>
+ <p class="k" style="margin:0">${esc(perLab())} · tes notes classées par type, avec la consigne pour les phrases France Travail.</p>
+ <pre class="cp" id="cpt">${esc(CT)}</pre>
+ <button class="big" data-a="ccopy" style="margin-top:12px">${ICOPY} 1. Copier</button>
+ <a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener" style="width:100%;margin-top:8px;min-height:52px">${IOUT} 2. Ouvrir Claude et coller</a>
+ <label class="decl" style="margin-top:12px"><span>3. C'est déclaré sur France Travail</span><input type="checkbox" data-a="decl"${dk?' checked':''}></label>`);}
+async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok);}catch(e){sheet(`<h2 id="sht">Copie le texte</h2><p class="k">Touche le texte, puis Tout sélectionner → Copier.</p><textarea id="cpy" rows="10" readonly>${esc(t)}</textarea>`);const c=$('#cpy');c.focus();c.select();}}
+
+/* ---------- Export Word (.docx), Excel (.csv), texte ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function zip(files,type){const en=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const f of files){const nm=en.encode(f.n),d=en.encode(f.s),c=crc32(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(h.buffer),nm,d);
+  const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);ch.setUint32(16,c,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+d.length;}
+ const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type});}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const run=(t,o='')=>t.split('\n').map((x,i)=>`<w:r>${o?`<w:rPr>${o}</w:rPr>`:''}${i?'<w:br/>':''}<w:t xml:space="preserve">${xe(x)}</w:t></w:r>`).join('');
+const par=(st,inner)=>`<w:p>${st?`<w:pPr><w:pStyle w:val="${st}"/></w:pPr>`:''}${inner}</w:p>`;
+function exList(){return sortE(U.ex==='all'?S.entries:inMonth(U.ex));}
+const exLab=()=>U.ex==='all'?'tout le journal':moLab(U.ex);
+function docx(){const l=exList();if(!l.length){toast('Rien à exporter sur cette période');return null;}
+ const cnt={};for(const e of l)for(const t of e.t)cnt[t]=(cnt[t]||0)+1;
+ let b=par('Title',run('Journal de démarches'+(S.proj?` · ${S.proj}`:'')));
+ b+=par('Subtitle',run(`${S.name?S.name+' · ':''}${U.ex==='all'?`Du ${fdy(l[0].d)} au ${fdy(l[l.length-1].d)}`:moLab(U.ex)} · ${pl(l.length,'action')} · exporté le ${fdy(today())}`));
+ b+=par('',run('Par type : ','<w:b/>')+run(T.filter(t=>cnt[t.id]).map(t=>`${t.n} ${cnt[t.id]}`).join(' · ')));
+ const wk={};for(const e of l)(wk[mon(e.d)]=wk[mon(e.d)]||[]).push(e);
+ for(const w of Object.keys(wk).sort()){const y=pd(add(w,6)).getFullYear();
+  b+=par('Heading1',run(`Semaine ${wkLab(w).toLowerCase()} ${y}`));
+  if(S.decl['w:'+w]||S.decl['m:'+w.slice(0,7)])b+=par('Note',run('Déclarée sur France Travail'));
+  const dy={};for(const e of wk[w])(dy[e.d]=dy[e.d]||[]).push(e);
+  for(const d of Object.keys(dy).sort()){b+=par('Heading2',run(fdl(d)));
+   for(const e of dy[d])b+=par('',run(ord(e.t).map(TN).join(', ')+' : ','<w:b/><w:color w:val="2448C9"/>')+run(e.x.trim()));}}
+ const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ const sty=(id,nm,ppr,rpr,nx)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nm}"/><w:basedOn w:val="Normal"/><w:next w:val="${nx||'Normal'}"/><w:qFormat/><w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`+
+  sty('Title','Title','<w:spacing w:after="60"/>','<w:b/><w:color w:val="1C1A18"/><w:sz w:val="44"/><w:szCs w:val="44"/>')+
+  sty('Subtitle','Subtitle','<w:spacing w:after="240"/>','<w:color w:val="6C665E"/><w:sz w:val="22"/>')+
+  sty('Heading1','heading 1','<w:keepNext/><w:spacing w:before="360" w:after="80"/><w:outlineLvl w:val="0"/>','<w:b/><w:color w:val="2448C9"/><w:sz w:val="30"/><w:szCs w:val="30"/>')+
+  sty('Heading2','heading 2','<w:keepNext/><w:spacing w:before="200" w:after="60"/><w:outlineLvl w:val="1"/>','<w:b/><w:color w:val="1C1A18"/><w:sz w:val="24"/><w:szCs w:val="24"/>')+
+  sty('Note','Note','<w:spacing w:after="80"/>','<w:i/><w:color w:val="2E8540"/><w:sz w:val="20"/>')+`</w:styles>`;
+ const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ return zip([
+  {n:'[Content_Types].xml',s:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
+  {n:'_rels/.rels',s:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`},
+  {n:'word/_rels/document.xml.rels',s:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
+  {n:'word/document.xml',s:doc},{n:'word/styles.xml',s:styles}],'application/vnd.openxmlformats-officedocument.wordprocessingml.document');}
+const cq=v=>{v=String(v??'');return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+function csv(){const l=exList();if(!l.length){toast('Rien à exporter sur cette période');return null;}
+ const rows=[['Date','Jour','Types','Note','Déclaré France Travail']].concat(l.map(e=>[frd(e.d),DAYS[dow(e.d)],ord(e.t).map(TN).join(', '),e.x.trim(),isDecl(e)?'Oui':'']));
+ return new Blob(['\uFEFF'+rows.map(r=>r.map(cq).join(';')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});}
+function plain(){const l=exList();let s=`Journal de démarches${S.proj?' · '+S.proj:''} · ${exLab()}\n`;const dy={};for(const e of l)(dy[e.d]=dy[e.d]||[]).push(e);
+ for(const d of Object.keys(dy).sort())s+=`\n${fdl(d)}\n`+dy[d].map(e=>`- [${ord(e.t).map(TN).join(', ')}] ${e.x.replace(/\s*\n+\s*/g,' ').trim()}`).join('\n')+'\n';return s;}
+const fname=ext=>`Calepin ${U.ex==='all'?'journal':U.ex} ${today()}.${ext}`;
+async function give(blob,name){if(!blob)return;const f=new File([blob],name,{type:blob.type});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);toast('Fichier prêt');}catch(e){toast("Ce navigateur bloque l'export, utilise Copier en texte");}}
+
+/* ---------- Reprendre un tableau exporté ---------- */
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const rows=[];let r=[],v='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++;}else q=false;}else v+=c;}
+  else if(c==='"')q=true;else if(c===';'){r.push(v);v='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(v);rows.push(r);r=[];v='';}else v+=c;}
+ if(v||r.length){r.push(v);rows.push(r);}return rows;}
+function importCSV(text){const rows=parseCSV(text);if(!rows.length||!/^date$/i.test((rows[0][0]||'').trim())){toast("Ce fichier ne vient pas de Calepin");return;}
+ const byN=Object.fromEntries(T.map(t=>[nz(t.n),t.id]));let n=0;const have=new Set(S.entries.map(e=>e.d+'|'+e.x.trim()));
+ for(const r of rows.slice(1)){const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec((r[0]||'').trim());const x=(r[3]||'').trim();if(!m||!x)continue;const d=`${m[3]}-${m[2]}-${m[1]}`;if(have.has(d+'|'+x))continue;
+  const t=(r[2]||'').split(',').map(s=>byN[nz(s.trim())]).filter(Boolean);S.entries.push({id:uid(),d,t:t.length?t:['autre'],x,c:Date.now()+n});have.add(d+'|'+x);
+  if((r[4]||'').trim().toLowerCase()==='oui')S.decl['w:'+mon(d)]=true;n++;}
+ save();close();render();toast(n?`${pl(n,'action reprise','actions reprises')}`:'Tout était déjà dans le calepin');}
+
+/* ---------- Feuilles : modifier une note, réglages ---------- */
+let ED=null;
+function editSheet(id){const e=S.entries.find(x=>x.id===id);if(!e)return;ED={id,x:e.x,d:e.d,t:e.t.slice()};
+ sheet(`<h2 id="sht">Modifier la note</h2>
+ <label class="lab" for="ex">Ta note</label><textarea id="ex" class="ruled" rows="5">${esc(e.x)}</textarea>
+ <label class="lab" for="ed">Date</label><input type="date" id="ed" value="${esc(e.d)}" max="${today()}">
+ <label class="lab" id="etl">Type d'action</label><div class="tys" id="etys" role="group" aria-labelledby="etl">${tyBtns(ED.t,'etog')}</div>
+ <button class="big" data-a="esave" style="margin-top:16px">Enregistrer</button>
+ <div class="row"><button class="btn danger" data-a="edel">Supprimer cette note</button></div>`);}
+function setSheet(){
+ sheet(`<h2 id="sht">Réglages</h2>
+ <label class="lab" for="sn">Ton nom (en tête des exports)</label><input type="text" id="sn" data-set="name" maxlength="60" value="${esc(S.name)}">
+ <label class="lab" for="sp">Ton projet</label><input type="text" id="sp" data-set="proj" maxlength="40" value="${esc(S.proj)}">
+ <p class="k" style="margin:6px 0 0">Il apparaît dans la question du soir, le texte pour Claude et les exports.</p>
+ <h3 style="margin-top:20px">Changer de téléphone</h3>
+ <p class="k" style="margin:0">Exporte un tableau Excel depuis Bilan, puis reprends-le ici sur le nouveau téléphone. Les notes déjà présentes ne sont pas doublées.</p>
+ <div class="row"><button class="btn" data-a="cimp">Reprendre un tableau Calepin (.csv)</button></div>
+ <div class="row" style="margin-top:22px"><button class="btn danger" data-a="reset">Tout effacer</button></div>`);}
+
+/* ---------- Actions ---------- */
+const A={
+ tab:x=>{if(LIS)micStop();U.tab=x.t;U.q='';close();render();scrollTo(0,0);},
+ mic:()=>{if(LIS)micStop();else micStart();},
+ kbgo:()=>{close();const t=$('#tx');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}},
+ when:x=>{S.draft.w=x.w;if(x.w==='au'&&!S.draft.d)S.draft.d=add(today(),-2);save();render();},
+ tog:x=>{const t=S.draft.t,i=t.indexOf(x.t);if(i<0)t.push(x.t);else t.splice(i,1);S.draft.man=true;paintTys();saveSoon();},
+ addE:()=>{if(LIS)micStop();const x=($('#tx')?.value||'').trim();if(!x){toast('Dicte ou écris ce que tu as fait');$('#tx')?.focus();return;}
+  const d=draftDay();S.entries.push({id:uid(),d,t:S.draft.t.length?ord(S.draft.t):['autre'],x,c:Date.now()});
+  S.draft={x:'',t:[],man:false,w:'td',d:''};save();render();toast(d===today()?'Noté !':`Noté pour ${fds(d)}`);},
+ goW:()=>{U.tab='jour';U.per='w';U.wk=mon(today());U.f='';render();scrollTo(0,0);},
+ per:x=>{U.per=x.p;U.f='';if(x.p==='m')U.mo=U.wk.slice(0,7);else U.wk=U.mo===today().slice(0,7)?mon(today()):mon(U.mo+'-01');render();},
+ mv:x=>{if(U.per==='w')U.wk=add(U.wk,7*+x.d);else U.mo=moAdd(U.mo,+x.d);U.f='';render();},
+ now:()=>{U.wk=mon(today());U.mo=today().slice(0,7);render();},
+ flt:x=>{U.f=U.f===x.t?'':x.t;render();},
+ claude:()=>claudeSheet(),
+ ccopy:()=>copyText(CT,'Copié ! Colle-le dans Claude'),
+ edit:x=>editSheet(x.i),
+ etog:x=>{if(!ED)return;const i=ED.t.indexOf(x.t);if(i<0)ED.t.push(x.t);else ED.t.splice(i,1);for(const b of document.querySelectorAll('#etys .ty'))b.setAttribute('aria-pressed',ED.t.includes(b.dataset.t));},
+ esave:()=>{if(!ED)return;const e=S.entries.find(y=>y.id===ED.id),x=$('#ex').value.trim(),d=$('#ed').value;if(!x){toast('La note est vide');return;}
+  if(e){e.x=x;e.d=/^\d{4}-\d{2}-\d{2}$/.test(d)?d:e.d;e.t=ED.t.length?ord(ED.t):['autre'];}save();close();render();toast('Note modifiée');},
+ edel:()=>{if(!ED)return;const id=ED.id;$('#sheet').hidden=true;ED=null;DEL=id;dialog('Supprimer cette note ?','<p class="mute" style="margin:0">Elle disparaît du calepin et des prochains exports.</p>',[['Supprimer','delok','danger'],['Annuler','close']]);},
+ delok:()=>{S.entries=S.entries.filter(e=>e.id!==DEL);DEL=null;save();close();render();toast('Note supprimée');},
+ bm:x=>{U.bm=moAdd(U.bm,+x.d);render();},
+ bnow:()=>{U.bm=today().slice(0,7);render();},
+ xdoc:()=>give(docx(),fname('docx')),
+ xcsv:()=>give(csv(),fname('csv')),
+ xtxt:()=>{if(!exList().length){toast('Rien à exporter sur cette période');return;}copyText(plain(),'Journal copié');},
+ set:()=>setSheet(),
+ cimp:()=>$('#csvin').click(),
+ reset:()=>dialog('Tout effacer ?',`<p class="mute" style="margin:0">Tes ${pl(S.entries.length,'note')} seront supprimées de ce téléphone. Exporte-les avant si tu veux les garder.</p>`,[['Tout effacer','resetok','danger'],['Annuler','close']]),
+ resetok:()=>{const n=S.name,p=S.proj;S=DEF();S.name=n;S.proj=p;save();close();U.tab='note';render();toast('Calepin vidé');},
+ close:()=>close()
+};
+let DEL=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='decl'||a==='exs')return;const f=A[a];if(f){e.preventDefault();f(b.dataset,b);}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='tx')onText(t.value);else if(t.id==='q'){U.q=t.value;const b=$('#jb');if(b)b.innerHTML=rJourBody();}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.a==='decl'){S.decl[perKey()]=t.checked;if(!t.checked)delete S.decl[perKey()];save();toast(t.checked?'Marqué comme déclaré':'Marque retirée');render();return;}
+ if(t.dataset.a==='exs'){U.ex=t.value;return;}
+ if(t.id==='wd'){if(/^\d{4}-\d{2}-\d{2}$/.test(t.value)){S.draft.d=t.value>today()?today():t.value;save();}return;}
+ const k=t.dataset.set;if(k){const v=t.value.trim().slice(0,k==='name'?60:40);S[k]=v;save();render();}});
+document.getElementById('csvin').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>importCSV(String(r.result||''));r.onerror=()=>toast("Ce fichier n'a pas pu être lu");r.readAsText(f,'utf-8');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('#dlg').hidden||!$('#sheet').hidden))close();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(LIS)micStop();save();}else render();});
+window.addEventListener('pagehide',save);
+
+load();render();
+try{if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+}
+</script>
+</body>
+</html>
