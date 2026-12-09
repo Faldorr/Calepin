@@ -1,5 +1,5 @@
 // Calepin : garde l'app disponible sans réseau.
-const V = 'calepin-v1';
+const V = 'calepin-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
